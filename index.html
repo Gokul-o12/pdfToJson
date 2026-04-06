@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paptra PDF Extractor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    /* Professional Green & Black Theme */
+    :root {
+      --ff-head: 'Syne', sans-serif;
+      --ff-mono: 'IBM Plex Mono', monospace;
+      --c-bg:        #050505; /* True black background */
+      --c-surface:   #121212; /* Elevated dark surface */
+      --c-border:    #262626;
+      --c-border-2:  #333333;
+      --c-text:      #EDEDED; /* Crisp white text */
+      --c-muted:     #888888;
+      
+      --c-accent:    #00D084; /* Professional sharp green */
+      --c-accent-bg: rgba(0, 208, 132, 0.12);
+      --c-accent-tx: #00FFA3;
+      
+      --c-warn:      #E1A118;
+      --c-warn-bg:   rgba(225, 161, 24, 0.1);
+      --c-err:       #D94C4C;
+      --c-err-bg:    rgba(217, 76, 76, 0.1);
+      --c-blue:      #4A90E2;
+      --c-blue-bg:   rgba(74, 144, 226, 0.1);
+      --r-md: 8px; --r-lg: 12px;
+    }
+    
+    html, body { min-height: 100vh; background: var(--c-bg); color: var(--c-text); font-family: var(--ff-head); display: flex; flex-direction: column; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 1.5rem; flex: 1; width: 100%; }
+
+    /* page header */
+    .pg-head { padding: 1.75rem 0 1.25rem; border-bottom: 0.5px solid var(--c-border); margin-bottom: 1.75rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .pg-head h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.4px; display: flex; align-items: center; gap: 12px; }
+    .pg-head p  { font-size: 12px; color: var(--c-muted); font-family: var(--ff-mono); margin-top: 4px; }
+    .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 5px; font-family: var(--ff-mono); }
+    .bg-green { background: var(--c-accent-bg); color: var(--c-accent-tx); }
+    
+    /* Logo styling */
+    .brand-logo { height: 28px; width: auto; object-fit: contain; border-radius: 4px; }
+
+    /* layout */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+    /* panel */
+    .panel { border: 0.5px solid var(--c-border); border-radius: var(--r-lg); overflow: hidden; background: var(--c-bg); }
+    .panel-hd { padding: 11px 16px; border-bottom: 0.5px solid var(--c-border); display: flex; align-items: center; justify-content: space-between; background: var(--c-surface); }
+    .panel-title { font-size: 11px; font-weight: 500; font-family: var(--ff-mono); color: var(--c-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .panel-bd { padding: 16px; }
+
+    /* drop zone */
+    .dz { border: 1.5px dashed var(--c-border-2); border-radius: var(--r-md); padding: 1.75rem 1rem; text-align: center; cursor: pointer; background: var(--c-surface); position: relative; transition: all 0.15s; }
+    .dz:hover, .dz.over { border-color: var(--c-accent); background: var(--c-accent-bg); }
+    .dz.filled { border-style: solid; border-color: var(--c-accent); background: var(--c-accent-bg); }
+    .dz input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .dz-txt { font-size: 13px; color: var(--c-muted); font-family: var(--ff-mono); margin-top: 8px; }
+    .dz-txt strong { color: var(--c-text); font-weight: 500; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--c-accent-bg); color: var(--c-accent-tx); padding: 4px 10px; border-radius: 6px; font-size: 12px; font-family: var(--ff-mono); font-weight: 500; margin-top: 8px; }
+
+    /* form */
+    .fg { margin-bottom: 14px; }
+    .fl { font-size: 11px; font-weight: 500; color: var(--c-muted); font-family: var(--ff-mono); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .d-hd { background: var(--c-blue); }
+    .d-li { background: var(--c-accent); }
+    textarea { width: 100%; font-family: var(--ff-mono); font-size: 12px; padding: 10px 12px; border: 0.5px solid var(--c-border-2); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); resize: vertical; line-height: 1.6; transition: border-color 0.15s, background 0.15s; }
+    textarea:focus { outline: none; border-color: var(--c-accent); background: var(--c-bg); box-shadow: 0 0 0 2px var(--c-accent-bg); }
+    textarea::placeholder { color: var(--c-muted); opacity: 0.6; }
+    .hint { font-size: 11px; color: var(--c-muted); font-family: var(--ff-mono); margin-top: 5px; opacity: 0.75; }
+
+    /* button */
+    .run-btn { width: 100%; padding: 12px; font-family: var(--ff-head); font-size: 14px; font-weight: 600; background: var(--c-accent); color: #000; border: none; border-radius: var(--r-md); cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; }
+    .run-btn:hover  { opacity: 0.9; box-shadow: 0 4px 12px var(--c-accent-bg); }
+    .run-btn:active { transform: scale(0.99); }
+    .run-btn:disabled { background: var(--c-surface); color: var(--c-muted); cursor: not-allowed; transform: none; box-shadow: none; border: 1px solid var(--c-border); }
+    .spinner { width: 14px; height: 14px; border: 2px solid rgba(0,0,0,0.3); border-top-color: #000; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+    .run-btn:disabled .spinner { border: 2px solid rgba(255,255,255,0.1); border-top-color: var(--c-muted); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* status */
+    .status-bar { padding: 10px 16px; font-size: 12px; font-family: var(--ff-mono); display: flex; align-items: center; gap: 8px; border-top: 0.5px solid var(--c-border); background: var(--c-surface); }
+    .sdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .s-idle    { background: var(--c-muted); opacity: 0.4; }
+    .s-running { background: var(--c-warn); animation: blink 1s infinite; }
+    .s-ok      { background: var(--c-accent); }
+    .s-err     { background: var(--c-err); }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* results */
+    .res-panel { border: 0.5px solid var(--c-border); border-radius: var(--r-lg); overflow: hidden; background: var(--c-bg); min-height: 486px; }
+    .res-toolbar { padding: 10px 16px; border-bottom: 0.5px solid var(--c-border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: var(--c-surface); }
+    .tabs { display: flex; gap: 4px; }
+    .tab { font-family: var(--ff-mono); font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 5px; cursor: pointer; border: 0.5px solid transparent; color: var(--c-muted); background: transparent; transition: all 0.12s; user-select: none; }
+    .tab.on { background: var(--c-bg); border-color: var(--c-border-2); color: var(--c-accent-tx); }
+    .tab:hover:not(.on) { color: var(--c-text); }
+    .acts { display: flex; gap: 6px; }
+    .act-btn { font-family: var(--ff-mono); font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 5px; cursor: pointer; border: 0.5px solid var(--c-border-2); color: var(--c-muted); background: transparent; transition: all 0.12s; }
+    .act-btn:hover    { background: var(--c-bg); color: var(--c-text); border-color: var(--c-muted); }
+    .act-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* empty */
+    .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 360px; opacity: 0.35; }
+    .empty svg { margin-bottom: 10px; color: var(--c-muted); }
+    .empty p { font-family: var(--ff-mono); font-size: 12px; color: var(--c-muted); text-align: center; line-height: 1.7; }
+
+    /* kv */
+    .kv-list { padding: 14px 16px; display: flex; flex-direction: column; gap: 7px; }
+    .kv-row  { display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; background: var(--c-surface); border-radius: 7px; }
+    .kv-k    { font-family: var(--ff-mono); font-size: 11px; color: var(--c-blue); min-width: 150px; flex-shrink: 0; word-break: break-all; }
+    .kv-v    { font-family: var(--ff-mono); font-size: 13px; color: var(--c-text); word-break: break-word; }
+
+    /* table */
+    .tbl-wrap { padding: 14px 16px; overflow-x: auto; }
+    table.itbl { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--ff-mono); }
+    .itbl th { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--c-border-2); color: var(--c-muted); font-weight: 500; white-space: nowrap; }
+    .itbl td { padding: 6px 10px; border-bottom: 0.5px solid var(--c-border); color: var(--c-text); }
+    .itbl tr:nth-child(even) td { background: var(--c-surface); }
+
+    /* meta */
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); gap: 8px; padding: 16px; }
+    .meta-card { background: var(--c-surface); border-radius: var(--r-md); padding: 10px 12px; }
+    .meta-lbl  { font-size: 10px; font-family: var(--ff-mono); color: var(--c-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .meta-val  { font-size: 20px; font-weight: 500; }
+    .mv-green  { color: var(--c-accent); }
+    .mv-amber  { color: var(--c-warn); }
+    .mv-red    { color: var(--c-err); }
+
+    /* raw json */
+    .json-wrap { padding: 16px; overflow: auto; max-height: 520px; }
+    pre.jp { font-family: var(--ff-mono); font-size: 12px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; color: var(--c-text); }
+    .jk  { color: var(--c-blue); }
+    .js  { color: var(--c-accent-tx); }
+    .jn  { color: var(--c-warn); }
+    .jb  { color: var(--c-err); }
+    .jnl { color: var(--c-muted); }
+
+    /* error */
+    .err-box   { margin: 16px; padding: 12px 14px; background: var(--c-err-bg); border-radius: var(--r-md); border: 0.5px solid #7a2b2b; }
+    .err-title { font-size: 13px; font-weight: 500; color: var(--c-err); margin-bottom: 4px; }
+    .err-body  { font-size: 12px; color: var(--c-err); font-family: var(--ff-mono); opacity: 0.85; margin-top: 3px; }
+
+    /* footer */
+    .site-footer { text-align: center; padding: 2.5rem 0 1.5rem; margin-top: 1rem; color: var(--c-muted); font-family: var(--ff-mono); font-size: 11px; letter-spacing: 0.5px; border-top: 0.5px solid var(--c-border); }
+    .site-footer a { color: var(--c-accent); font-weight: 600; text-decoration: none; transition: opacity 0.15s; }
+    .site-footer a:hover { opacity: 0.8; text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="pg-head">
+    <div>
+      <h1>
+        <img src="img/Paptra-White.png" alt="Paptra" class="brand-logo" onerror="this.style.display='none'">
+        
+        <!-- <span class="badge bg-green">Mistral OCR</span> -->
+      </h1>
+      <p>Upload a PDF &rarr; define fields &rarr; extract structured JSON</p>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <div>
+      <div class="panel">
+        <div class="panel-hd">
+          <span class="panel-title">01 &mdash; Input</span>
+          <span class="badge bg-blue">PDF only</span>
+        </div>
+        <div class="panel-bd">
+
+          <div class="fg">
+            <div class="fl">Document</div>
+            <div class="dz" id="dz">
+              <input type="file" id="fileInput" accept=".pdf" onchange="onFileChange(this)">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto;display:block;opacity:0.4">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <p class="dz-txt"><strong>Drop PDF here</strong> or click to browse</p>
+              <div id="chip" style="display:none"></div>
+            </div>
+          </div>
+
+          <div class="fg">
+            <div class="fl"><span class="dot d-hd"></span>Header fields</div>
+            <textarea id="headerFields" rows="3" placeholder="e.g. invoice_number, vendor_name, invoice_date, total_amount"></textarea>
+            <p class="hint">Comma-separated &mdash; document-level metadata (extracted once)</p>
+          </div>
+
+          <div class="fg">
+            <div class="fl"><span class="dot d-li"></span>Line item fields</div>
+            <textarea id="lineFields" rows="3" placeholder="e.g. description, quantity, unit_price, amount, tax_rate"></textarea>
+            <p class="hint">Comma-separated &mdash; repeating row data (extracted per page)</p>
+          </div>
+
+          <div class="fg">
+            <div class="fl">
+              Custom instruction
+              <span style="font-weight:400;text-transform:none;font-size:11px;opacity:0.65;">(optional)</span>
+            </div>
+            <textarea id="extra" rows="2" placeholder="e.g. Extract all amounts in USD. Skip rows with zero quantity."></textarea>
+          </div>
+
+          <button class="run-btn" id="runBtn" onclick="runExtraction()">
+            <span id="btnLabel">Run extraction</span>
+            <div class="spinner" id="spinner" style="display:none"></div>
+          </button>
+        </div>
+        <div class="status-bar">
+          <span class="sdot s-idle" id="sdot"></span>
+          <span id="stxt" style="color:var(--c-muted)">Ready &mdash; configure fields and upload a PDF</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="res-panel">
+        <div class="res-toolbar">
+          <div class="tabs">
+            <div class="tab on" id="t-header" onclick="switchTab('header')">header</div>
+            <div class="tab"    id="t-items"  onclick="switchTab('items')">line items</div>
+            <div class="tab"    id="t-meta"   onclick="switchTab('meta')">meta</div>
+            <div class="tab"    id="t-raw"    onclick="switchTab('raw')">raw json</div>
+          </div>
+          <div class="acts">
+            <button class="act-btn" id="copyBtn" onclick="copyJSON()" disabled>copy</button>
+            <button class="act-btn" id="dlBtn"   onclick="downloadJSON()" disabled>download</button>
+          </div>
+        </div>
+
+        <div id="v-header">
+          <div class="empty" id="e-header">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="3"/></svg>
+            <p>Header fields appear here<br>after extraction</p>
+          </div>
+          <div class="kv-list" id="c-header" style="display:none"></div>
+        </div>
+
+        <div id="v-items" style="display:none">
+          <div class="empty" id="e-items">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <p>Line items appear here<br>after extraction</p>
+          </div>
+          <div class="tbl-wrap" id="c-items" style="display:none"></div>
+        </div>
+
+        <div id="v-meta" style="display:none">
+          <div class="empty" id="e-meta">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <p>Token usage and metadata<br>appear here after extraction</p>
+          </div>
+          <div id="c-meta" style="display:none"></div>
+        </div>
+
+        <div id="v-raw" style="display:none">
+          <div class="empty" id="e-raw">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <p>Full JSON response<br>appears here after extraction</p>
+          </div>
+          <div class="json-wrap" id="c-raw" style="display:none"></div>
+        </div>
+
+        <div id="errArea" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- <footer class="site-footer">
+    Powered By <span>Sholas</span>
+  </footer> -->
+  <footer class="site-footer">
+  Powered By <a href="https://www.sholas.io/" target="_blank" rel="noopener noreferrer">Sholas</a>
+</footer>
+
+</div>
+
+<script>
+var resultData = null;
+var pollingInterval = null; 
+var dzEl = document.getElementById('dz');
+
+function onFileChange(input) {
+  var f = input.files[0];
+  if (!f) return;
+  dzEl.classList.add('filled');
+  var c = document.getElementById('chip');
+  c.className = 'chip';
+  c.textContent = f.name + '  (' + (f.size / 1024).toFixed(1) + ' KB)';
+  c.style.display = 'inline-flex';
+}
+
+dzEl.addEventListener('dragover',  function(e){ e.preventDefault(); dzEl.classList.add('over'); });
+dzEl.addEventListener('dragleave', function(){ dzEl.classList.remove('over'); });
+dzEl.addEventListener('drop', function(e) {
+  e.preventDefault(); dzEl.classList.remove('over');
+  var f = e.dataTransfer.files[0];
+  if (f && f.type === 'application/pdf') {
+    document.getElementById('fileInput').files = e.dataTransfer.files;
+    onFileChange(document.getElementById('fileInput'));
+  }
+});
+
+function setStatus(type, text) {
+  var dot = document.getElementById('sdot'), s = document.getElementById('stxt');
+  dot.className = 'sdot';
+  var cls   = {running:'s-running', ok:'s-ok', err:'s-err', idle:'s-idle'};
+  var color = {running:'var(--c-warn)', ok:'var(--c-accent)', err:'var(--c-err)', idle:'var(--c-muted)'};
+  dot.classList.add(cls[type] || 's-idle');
+  s.style.color = color[type] || 'var(--c-muted)';
+  s.textContent = text;
+}
+
+function switchTab(tab) {
+  ['header','items','meta','raw'].forEach(function(t) {
+    var te = document.getElementById('t-' + t);
+    var ve = document.getElementById('v-' + t);
+    if (te) te.classList.toggle('on', t === tab);
+    if (ve) ve.style.display = (t === tab) ? 'block' : 'none';
+  });
+}
+
+function esc(s) {
+  return String(s === null || s === undefined ? '\u2014' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function highlight(json) {
+  var str = typeof json === 'string' ? json : JSON.stringify(json, null, 2);
+  return str.replace(
+    /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+    function(m) {
+      if (/^"/.test(m)) return /:$/.test(m) ? '<span class="jk">'+m+'</span>' : '<span class="js">'+m+'</span>';
+      if (/true|false/.test(m)) return '<span class="jb">'+m+'</span>';
+      if (/null/.test(m))       return '<span class="jnl">'+m+'</span>';
+      return '<span class="jn">'+m+'</span>';
+    }
+  );
+}
+
+function renderHeader(data) {
+  var entries = Object.entries(data.header || {});
+  var html = entries.map(function(e) {
+    return '<div class="kv-row"><span class="kv-k">'+esc(e[0])+'</span><span class="kv-v">'+esc(e[1])+'</span></div>';
+  }).join('');
+  document.getElementById('e-header').style.display = 'none';
+  var c = document.getElementById('c-header');
+  c.innerHTML = html;
+  c.style.display = 'flex';
+}
+
+function renderItems(data) {
+  var items = data.line_items || [];
+  if (!items.length) return;
+  var keys = Object.keys(items[0]);
+  var head = '<thead><tr>' + keys.map(function(k){ return '<th>'+esc(k)+'</th>'; }).join('') + '</tr></thead>';
+  var body = '<tbody>' + items.map(function(row) {
+    return '<tr>' + keys.map(function(k){ return '<td>'+esc(row[k])+'</td>'; }).join('') + '</tr>';
+  }).join('') + '</tbody>';
+  document.getElementById('e-items').style.display = 'none';
+  var c = document.getElementById('c-items');
+  c.innerHTML = '<table class="itbl">' + head + body + '</table>';
+  c.style.display = 'block';
+}
+
+function renderMeta(data) {
+  var m = data.meta || {};
+  var ok = m.token_status === 'ok';
+  var cards = [
+    {l:'Tokens used',   v: m.total_tokens_used      || 0, c:'mv-amber'},
+    {l:'Input tokens',  v: m.total_input_tokens     || 0, c:''},
+    {l:'Output tokens', v: m.total_output_tokens    || 0, c:''},
+    {l:'Remaining',     v: m.tokens_remaining       || 0, c: ok?'mv-green':'mv-red'},
+    {l:'Pages',         v: m.total_pages_processed  || 0, c:''},
+    {l:'Token status',  v: m.token_status           || '—', c: ok?'mv-green':'mv-red'}
+  ];
+  var html = '<div class="meta-grid">' + cards.map(function(x) {
+    return '<div class="meta-card"><div class="meta-lbl">'+x.l+'</div><div class="meta-val '+x.c+'">'+esc(x.v)+'</div></div>';
+  }).join('') + '</div>';
+  document.getElementById('e-meta').style.display = 'none';
+  var c = document.getElementById('c-meta');
+  c.innerHTML = html;
+  c.style.display = 'block';
+}
+
+function renderRaw(data) {
+  document.getElementById('e-raw').style.display = 'none';
+  var c = document.getElementById('c-raw');
+  c.innerHTML = '<pre class="jp">' + highlight(data) + '</pre>';
+  c.style.display = 'block';
+}
+
+function showError(err) {
+  var ea = document.getElementById('errArea');
+  ea.style.display = 'block';
+  var d = err instanceof Error ? {error: err.message} : (typeof err === 'object' && err ? err : {error: String(err)});
+  ea.innerHTML =
+    '<div class="err-box">' +
+    '<div class="err-title">' + esc(d.error || 'Extraction failed') + '</div>' +
+    (d.reason ? '<div class="err-body">'+esc(d.reason)+'</div>' : '') +
+    (d.fix    ? '<div class="err-body" style="opacity:0.7;margin-top:4px">'+esc(d.fix)+'</div>' : '') +
+    (d.step   ? '<div class="err-body" style="margin-top:4px">Step: '+esc(d.step)+'</div>' : '') +
+    '</div>';
+}
+
+function clearError() {
+  var ea = document.getElementById('errArea');
+  ea.style.display = 'none'; ea.innerHTML = '';
+}
+
+function resetViews() {
+  ['header','items','meta','raw'].forEach(function(t) {
+    var e = document.getElementById('e-'+t), c = document.getElementById('c-'+t);
+    if (e) e.style.display = 'flex';
+    if (c) { c.style.display = 'none'; c.innerHTML = ''; }
+  });
+}
+
+function stopProcessing(btn) {
+  if (pollingInterval) clearInterval(pollingInterval);
+  btn.disabled = false;
+  document.getElementById('btnLabel').textContent = 'Run extraction';
+  document.getElementById('spinner').style.display = 'none';
+}
+
+function runExtraction() {
+  if (pollingInterval) clearInterval(pollingInterval);
+
+  var fi = document.getElementById('fileInput');
+  var hf = document.getElementById('headerFields').value.trim();
+  var lf = document.getElementById('lineFields').value.trim();
+  var ex = document.getElementById('extra').value.trim();
+  
+  // Hardcoded production backend URL
+  var baseUrl = 'http://127.0.0.1:8000'; 
+  var uploadUrl = baseUrl + '/upload-pdf';
+  var statusUrl = baseUrl + '/status';
+
+  if (!fi.files || !fi.files[0]) { setStatus('err','No file selected'); return; }
+  if (!hf) { setStatus('err','Enter at least one header field'); return; }
+  if (!lf) { setStatus('err','Enter at least one line item field'); return; }
+
+  var prompt = [
+    'Extract the following fields from this document.',
+    'Header fields: ' + hf,
+    'Line item fields: ' + lf,
+    ex ? 'Additional instructions: ' + ex : ''
+  ].filter(Boolean).join('\n');
+
+  var fd = new FormData();
+  fd.append('file', fi.files[0]);
+  fd.append('prompt', prompt);
+
+  var btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  document.getElementById('btnLabel').textContent = 'Uploading\u2026';
+  document.getElementById('spinner').style.display = 'block';
+  setStatus('running','Uploading PDF to backend queue\u2026');
+  clearError(); resetViews();
+  resultData = null;
+  document.getElementById('copyBtn').disabled = true;
+  document.getElementById('dlBtn').disabled = true;
+
+  fetch(uploadUrl, {method:'POST', body:fd})
+    .then(function(res) {
+      return res.json().then(function(json) {
+        if (!res.ok) throw (json.detail || json);
+        return json;
+      });
+    })
+    .then(function(json) {
+      var jobId = json.job_id;
+      setStatus('running', 'Job queued (ID: ' + jobId + '). Processing in background\u2026');
+      document.getElementById('btnLabel').textContent = 'Extracting\u2026';
+
+      pollingInterval = setInterval(function() {
+        fetch(statusUrl + '/' + jobId)
+          .then(function(res) { return res.json(); })
+          .then(function(data) {
+            
+            if (data.status === 'completed') {
+              resultData = data.result;
+              
+              renderHeader(resultData);
+              renderItems(resultData);
+              renderMeta(resultData);
+              renderRaw(resultData);
+              
+              var n = (resultData.line_items||[]).length;
+              setStatus('ok', 'Extraction complete \u2014 ' + n + ' line item' + (n!==1?'s':'') + ' found');
+              document.getElementById('copyBtn').disabled = false;
+              document.getElementById('dlBtn').disabled = false;
+              switchTab('header');
+              
+              stopProcessing(btn);
+              
+            } else if (data.status === 'failed') {
+              setStatus('err', 'Extraction failed \u2014 see log below');
+              showError({error: "Background Extraction Failed", reason: data.error});
+              stopProcessing(btn);
+              
+            } else {
+              setStatus('running', 'Background worker is ' + data.status + ' the document\u2026');
+            }
+          })
+          .catch(function(err) {
+            setStatus('err', 'Lost connection to server while checking status.');
+            showError({error: 'Network Error', reason: 'Failed to communicate with the backend during polling.'});
+            stopProcessing(btn);
+          });
+      }, 3000);
+
+    })
+    .catch(function(err) {
+      setStatus('err','Upload failed \u2014 see log below');
+      showError(err);
+      stopProcessing(btn);
+    });
+}
+
+function copyJSON() {
+  if (!resultData) return;
+  navigator.clipboard.writeText(JSON.stringify(resultData,null,2)).then(function() {
+    var b = document.getElementById('copyBtn');
+    b.textContent = 'copied!';
+    setTimeout(function(){ b.textContent = 'copy'; }, 1500);
+  });
+}
+
+function downloadJSON() {
+  if (!resultData) return;
+  var blob = new Blob([JSON.stringify(resultData,null,2)], {type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'extraction_result.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>

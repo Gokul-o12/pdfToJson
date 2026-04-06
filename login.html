@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Paptra PDF Extractor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    /* Professional Green & Black Theme (Matching Main App) */
+    :root {
+      --ff-head: 'Syne', sans-serif;
+      --ff-mono: 'IBM Plex Mono', monospace;
+      --c-bg:        #050505;
+      --c-surface:   #121212;
+      --c-border:    #262626;
+      --c-border-2:  #333333;
+      --c-text:      #EDEDED;
+      --c-muted:     #888888;
+      
+      --c-accent:    #00D084;
+      --c-accent-bg: rgba(0, 208, 132, 0.12);
+      --c-accent-tx: #00FFA3;
+      
+      --c-err:       #D94C4C;
+      --c-err-bg:    rgba(217, 76, 76, 0.1);
+      
+      --r-md: 8px; --r-lg: 12px;
+    }
+    
+    html, body { 
+      min-height: 100vh; 
+      background: var(--c-bg); 
+      color: var(--c-text); 
+      font-family: var(--ff-head); 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+    }
+
+    .login-wrapper {
+      width: 100%;
+      max-width: 400px;
+      padding: 2rem;
+    }
+
+    .brand-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .brand-logo { 
+      height: 40px; 
+      width: auto; 
+      object-fit: contain; 
+      border-radius: 4px; 
+      margin-bottom: 1rem;
+    }
+
+    .brand-header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-header p {
+      font-size: 12px;
+      color: var(--c-muted);
+      font-family: var(--ff-mono);
+      margin-top: 6px;
+    }
+
+    .panel { 
+      border: 0.5px solid var(--c-border); 
+      border-radius: var(--r-lg); 
+      background: var(--c-surface); 
+      padding: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .fg { margin-bottom: 20px; }
+    
+    .fl { 
+      font-size: 11px; 
+      font-weight: 500; 
+      color: var(--c-muted); 
+      font-family: var(--ff-mono); 
+      text-transform: uppercase; 
+      letter-spacing: 0.5px; 
+      margin-bottom: 8px; 
+      display: block; 
+    }
+
+    input[type="email"], 
+    input[type="password"] { 
+      width: 100%; 
+      font-family: var(--ff-mono); 
+      font-size: 13px; 
+      padding: 12px 14px; 
+      border: 0.5px solid var(--c-border-2); 
+      border-radius: var(--r-md); 
+      background: var(--c-bg); 
+      color: var(--c-text); 
+      transition: all 0.2s; 
+    }
+
+    input:focus { 
+      outline: none; 
+      border-color: var(--c-accent); 
+      box-shadow: 0 0 0 2px var(--c-accent-bg); 
+    }
+
+    input::placeholder { color: var(--c-muted); opacity: 0.6; }
+
+    .login-btn { 
+      width: 100%; 
+      padding: 14px; 
+      font-family: var(--ff-head); 
+      font-size: 14px; 
+      font-weight: 600; 
+      background: var(--c-accent); 
+      color: #000; 
+      border: none; 
+      border-radius: var(--r-md); 
+      cursor: pointer; 
+      transition: all 0.15s; 
+      margin-top: 10px;
+    }
+
+    .login-btn:hover { 
+      opacity: 0.9; 
+      box-shadow: 0 4px 12px var(--c-accent-bg); 
+    }
+
+    .login-btn:active { transform: scale(0.99); }
+
+    .err-msg {
+      color: var(--c-err);
+      font-family: var(--ff-mono);
+      font-size: 11px;
+      margin-top: 12px;
+      text-align: center;
+      display: none;
+      background: var(--c-err-bg);
+      padding: 8px;
+      border-radius: 4px;
+      border: 0.5px solid #7a2b2b;
+    }
+
+    .site-footer { 
+      text-align: center; 
+      margin-top: 2rem; 
+      color: var(--c-muted); 
+      font-family: var(--ff-mono); 
+      font-size: 11px; 
+      letter-spacing: 0.5px; 
+    }
+    
+    .site-footer a { color: var(--c-accent); font-weight: 600; text-decoration: none; transition: opacity 0.15s; }
+    .site-footer a:hover { opacity: 0.8; text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <div class="login-wrapper">
+    <div class="brand-header">
+      <img src="img/Paptra-White.png" alt="Paptra" class="brand-logo" onerror="this.style.display='none'">
+      <h1>Welcome back</h1>
+      <p>Sign in to the AI PDF Extractor</p>
+    </div>
+
+    <div class="panel">
+      <form id="loginForm">
+        <div class="fg">
+          <label class="fl" for="email">Work Email</label>
+          <input type="email" id="email" placeholder="admin@paptra.com" required autocomplete="email">
+        </div>
+
+        <div class="fg">
+          <label class="fl" for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="login-btn" id="loginBtn">Sign In</button>
+        <div class="err-msg" id="errorMsg">Invalid email or password.</div>
+      </form>
+    </div>
+
+    <!-- <footer class="site-footer">
+      Powered By <span>Sholas</span>
+    </footer> -->
+    <footer class="site-footer">
+  Powered By <a href="https://www.sholas.io/" target="_blank" rel="noopener noreferrer">Sholas</a>
+</footer>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault(); // Prevent page reload
+      
+      var email = document.getElementById('email').value.trim();
+      var password = document.getElementById('password').value;
+      var errorMsg = document.getElementById('errorMsg');
+      var loginBtn = document.getElementById('loginBtn');
+
+      // Add a slight delay to simulate network request
+      loginBtn.textContent = "Verifying...";
+      loginBtn.style.opacity = "0.7";
+
+      setTimeout(function() {
+        // --- SIMPLE DEMO AUTHENTICATION ---
+        // Change these credentials to whatever you want for testing
+        if (email === 'admin@paptra.com' && password === 'admin123') {
+          // Success! Redirect to the main application
+          window.location.href = 'index.html'; 
+        } else {
+          // Fail! Show error
+          errorMsg.style.display = 'block';
+          loginBtn.textContent = "Sign In";
+          loginBtn.style.opacity = "1";
+        }
+      }, 800); // 800ms delay
+    });
+  </script>
+
+</body>
+</html>
